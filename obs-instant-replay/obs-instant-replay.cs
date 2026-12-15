@@ -27,9 +27,9 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("OBS Instant Replay")]
 [assembly: AssemblyProduct("OBS Instant Replay")]
-[assembly: AssemblyVersion("0.1.1.0")]
-[assembly: AssemblyFileVersion("0.1.1.0")]
-[assembly: AssemblyInformationalVersion("0.1.1")]
+[assembly: AssemblyVersion("0.1.2.0")]
+[assembly: AssemblyFileVersion("0.1.2.0")]
+[assembly: AssemblyInformationalVersion("0.1.2")]
 
 static class Program
 {
@@ -208,6 +208,7 @@ public class Settings
         d["ToggleRecording"] = "Alt+F9";
         d["GameScene"] = "Alt+F7";
         d["DesktopScene"] = "Alt+F8";
+        d["ToggleMic"] = "Ctrl+Shift+M";
         return d;
     }
 
@@ -688,7 +689,7 @@ static class Collection
             "DesktopAudioDevice1", Source("Desktop Audio", "wasapi_output_capture", Util.Obj("device_id", "default"), 1),
             "AuxAudioDevice1", Source("Mic/Aux", "wasapi_input_capture", Util.Obj("device_id", "default"), 1 | 2 | 16),
             "current_transition", "Fade", "transition_duration", 300, "transitions", new List<object>(),
-            "modules", Util.Obj("scripts-tool", new List<object> { Util.Obj("path", Paths.Lua.Replace('\\', '/'), "settings", Util.Obj()) }),
+            "modules", Util.Obj("scripts-tool", new List<object> { Util.Obj("path", Paths.Lua.Replace('\\', '/'), "settings", Util.Obj("mic_mute_hotkey", HotkeyMap.BindingList(s.Hotkeys["ToggleMic"]))) }),
             "preview_locked", false, "version", 2);
         var json = new JavaScriptSerializer();
         json.MaxJsonLength = int.MaxValue;
@@ -1116,7 +1117,31 @@ function script_description()
     return 'OBS Instant Replay: on-screen popups, sounds and status icons for Instant Replay, recording and the mic.'
 end
 
+-- mute/unmute hotkey for the Mic/Aux source; its key is saved in this script's settings
+local mic_hotkey = obs.OBS_INVALID_HOTKEY_ID
+
+local function toggle_mic(pressed)
+    if not pressed then return end
+    local mic = obs.obs_get_output_source(3)
+    if mic == nil then return end
+    local muted = not obs.obs_source_muted(mic)
+    obs.obs_source_set_muted(mic, muted)
+    obs.obs_source_release(mic)
+    if muted then popup('off', 'Mic muted') else popup('on', 'Mic on') end
+    check_status()
+end
+
+function script_save(settings)
+    local keys = obs.obs_hotkey_save(mic_hotkey)
+    obs.obs_data_set_array(settings, 'mic_mute_hotkey', keys)
+    obs.obs_data_array_release(keys)
+end
+
 function script_load(settings)
+    mic_hotkey = obs.obs_hotkey_register_frontend('obs_instant_replay.toggle_mic', 'Mute/unmute mic', toggle_mic)
+    local keys = obs.obs_data_get_array(settings, 'mic_mute_hotkey')
+    obs.obs_hotkey_load(mic_hotkey, keys)
+    obs.obs_data_array_release(keys)
     obs.obs_frontend_add_event_callback(on_event)
     check_status()
     obs.timer_add(check_status, 250)
@@ -1808,7 +1833,7 @@ class SettingsForm : Form
         Row(replay, "", encoderInfo);
 
         var hk = Section(root, "Hotkeys (click a box, then press the keys)");
-        string[,] names = { { "ToggleReplay", "Instant Replay on/off" }, { "SaveReplay", "Save replay" }, { "ToggleRecording", "Start/stop recording" }, { "GameScene", "Game scene" }, { "DesktopScene", "Desktop scene" } };
+        string[,] names = { { "ToggleReplay", "Instant Replay on/off" }, { "SaveReplay", "Save replay" }, { "ToggleRecording", "Start/stop recording" }, { "GameScene", "Game scene" }, { "DesktopScene", "Desktop scene" }, { "ToggleMic", "Mute/unmute mic" } };
         for (int i = 0; i < names.GetLength(0); i++)
         {
             string id = names[i, 0];

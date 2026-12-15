@@ -6,7 +6,7 @@ Turns OBS Studio into an NVIDIA/AMD-style instant replay recorder for Windows. P
 
 - One-click setup: installs OBS if needed, backs up your existing OBS settings, and writes a profile and scene collection for Instant Replay (game capture for VALORANT and FiveM/GTA, with the desktop as fallback).
 - Picks a hardware encoder (NVIDIA, AMD or Intel) automatically.
-- Hotkeys for Instant Replay on/off, save replay, start/stop recording, and Game/Desktop scenes.
+- Hotkeys for Instant Replay on/off, save replay, start/stop recording, muting the mic (Ctrl+Shift+M), and Game/Desktop scenes.
 - On-screen popups and short sounds when Instant Replay turns on or off, when a replay is saved, and when recording starts or stops.
 - **Status icons (new in 0.1.1):** small icons stay in the top right corner, like NVIDIA's status indicator:
   - a green replay arrow while Instant Replay is on
@@ -42,6 +42,10 @@ This writes `obs-instant-replay\obs-instant-replay.exe`.
 | `obs-instant-replay.exe --screenshot <png>` | Render the settings window to an image |
 
 ## Changelog
+
+### 0.1.2
+
+- New hotkey to mute/unmute the mic (default Ctrl+Shift+M, changeable in the settings window). A popup and the mic status icon show the new state.
 
 ### 0.1.1
 
